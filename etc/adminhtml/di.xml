@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Loki\AdminComponents\UiComponent\UiUrlRewriter">
+        <arguments>
+            <argument name="rewrites" xsi:type="array">
+                <item name="sales/order/index" xsi:type="string">loki_sales/order/index</item>
+                <item name="sales/invoice/index" xsi:type="string">loki_sales/invoice/index</item>
+                <item name="sales/shipment/index" xsi:type="string">loki_sales/shipment/index</item>
+                <item name="sales/creditmemo/index" xsi:type="string">loki_sales/creditmemo/index</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

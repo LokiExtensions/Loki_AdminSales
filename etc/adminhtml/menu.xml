@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Loki_AdminSales::orders"
+             title="Orders (Loki)"
+             translate="title"
+             module="Loki_AdminSales"
+             sortOrder="11"
+             parent="Magento_Sales::sales_operation"
+             action="loki_sales/order/index"
+             resource="Magento_Sales::sales_order"/>
+        <add id="Loki_AdminSales::invoices"
+             title="Invoices (Loki)"
+             translate="title"
+             module="Loki_AdminSales"
+             sortOrder="21"
+             parent="Magento_Sales::sales_operation"
+             action="loki_sales/invoice/index"
+             resource="Magento_Sales::sales_invoice"/>
+        <add id="Loki_AdminSales::shipments"
+             title="Shipments (Loki)"
+             translate="title"
+             module="Loki_AdminSales"
+             sortOrder="31"
+             parent="Magento_Sales::sales_operation"
+             action="loki_sales/shipment/index"
+             resource="Magento_Sales::shipment"/>
+        <add id="Loki_AdminSales::creditmemos"
+             title="Credit Memos (Loki)"
+             translate="title"
+             module="Loki_AdminSales"
+             sortOrder="41"
+             parent="Magento_Sales::sales_operation"
+             action="loki_sales/creditmemo/index"
+             resource="Magento_Sales::sales_creditmemo"/>
+    </menu>
+</config>

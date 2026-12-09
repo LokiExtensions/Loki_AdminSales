@@ -1,0 +1,9 @@
+{
+    "module_name": "Loki_AdminSales",
+    "composer_name": "loki/magento2-admin-sales",
+    "sequence": [
+        "Loki_AdminComponents",
+        "Magento_Backend",
+        "Magento_Sales"
+    ]
+}
