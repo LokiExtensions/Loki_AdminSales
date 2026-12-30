@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Loki\AdminSales\Test\Eris;
 
-use Eris\Generator;
+use Eris\Generators;
 use Eris\TestTrait;
 use InvalidArgumentException;
 use Loki\AdminSales\Test\Fixture\FixtureSafety;
@@ -15,7 +15,7 @@ class FixtureSafetyTest extends TestCase
 
     public function testSharedRootsAreRejectedEvenWithOptIn(): void
     {
-        $this->forAll(Generator\elements(
+        $this->forAll(Generators::elements(
             '/data/html/m2-loki-hyva',
             '/data/html/m2-loki-hyva/src',
             '/tmp/magento/../magento',
@@ -34,7 +34,7 @@ class FixtureSafetyTest extends TestCase
 
     public function testMissingOrAmbiguousOptInAlwaysFails(): void
     {
-        $this->forAll(Generator\elements('', '0', 'true', 'yes', '01', '1 ', ' 1'))->then(
+        $this->forAll(Generators::elements('', '0', 'true', 'yes', '01', '1 ', ' 1'))->then(
             function (string $optIn): void {
                 try {
                     FixtureSafety::assertDisposable('/tmp/magento', $optIn);
@@ -48,7 +48,7 @@ class FixtureSafetyTest extends TestCase
 
     public function testIdentifiersCannotOverlapBetweenRuns(): void
     {
-        $this->forAll(Generator\choose(0, 999999), Generator\choose(0, 7))->then(
+        $this->forAll(Generators::choose(0, 999999), Generators::choose(0, 7))->then(
             function (int $number, int $index): void {
                 $first = FixtureSafety::identity('a' . $number, $index);
                 $second = FixtureSafety::identity('b' . $number, $index);
@@ -62,8 +62,8 @@ class FixtureSafetyTest extends TestCase
     public function testUnsafeTokenCharactersAreRejected(): void
     {
         $this->forAll(
-            Generator\choose(0, 999999),
-            Generator\elements('/', '.', ' ', "\n", "'", '%', '_', '-', 'A', "\0")
+            Generators::choose(0, 999999),
+            Generators::elements('/', '.', ' ', "\n", "'", '%', '_', '-', 'A', "\0")
         )->then(function (int $number, string $character): void {
             try {
                 FixtureSafety::identity('run' . $character . $number, 0);
@@ -82,7 +82,7 @@ class FixtureSafetyTest extends TestCase
 
     public function testDifferentDatabaseIdentitiesAlwaysFail(): void
     {
-        $this->forAll(Generator\choose(0, 999999), Generator\elements('host', 'database'))->then(
+        $this->forAll(Generators::choose(0, 999999), Generators::elements('host', 'database'))->then(
             function (int $number, string $mismatch): void {
                 $hostname = 'mysql-' . $number;
                 $database = 'fixture-' . $number;
@@ -103,7 +103,7 @@ class FixtureSafetyTest extends TestCase
 
     public function testMissingDatabaseAttestationAlwaysFails(): void
     {
-        $this->forAll(Generator\elements(['', 'magento2'], ['mysql', ''], ['', '']))->then(
+        $this->forAll(Generators::elements(['', 'magento2'], ['mysql', ''], ['', '']))->then(
             function (array $expected): void {
                 try {
                     FixtureSafety::assertDatabaseIdentity('mysql', 'magento2', $expected[0], $expected[1]);
@@ -117,7 +117,7 @@ class FixtureSafetyTest extends TestCase
 
     public function testMatchingDatabaseAttestationIsAccepted(): void
     {
-        $this->forAll(Generator\choose(0, 999999))->then(function (int $number): void {
+        $this->forAll(Generators::choose(0, 999999))->then(function (int $number): void {
             $hostname = 'mysql-' . $number;
             $database = 'fixture-' . $number;
             FixtureSafety::assertDatabaseIdentity($hostname, $database, $hostname, $database);
