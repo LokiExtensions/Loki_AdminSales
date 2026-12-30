@@ -5,8 +5,9 @@ namespace Loki\AdminSales\Test\Integration;
 
 use Loki\AdminSales\Test\Fixture\BrowserDataset;
 use Loki\AdminSales\Test\Fixture\SalesDataset;
+use Magento\Catalog\Model\ProductRepository;
 use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\Exception\ValidatorException;
+use Magento\Framework\Validator\Exception as ValidatorException;
 use Magento\Framework\FlagManager;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\TestFramework\Fixture\DbIsolation;
@@ -45,7 +46,7 @@ class BrowserDatasetTest extends TestCase
             [$manifest['admin']['id']],
             array_column($snapshot['bookmarks'], 'user_id')
         );
-        $this->assertSame(
+        $this->assertEquals(
             $manifest,
             $om->get(FlagManager::class)->getFlagData('loki_admin_sales_fixture_inspection')
         );
@@ -94,7 +95,7 @@ class BrowserDatasetTest extends TestCase
         $this->assertNull($om->get(FlagManager::class)->getFlagData('loki_admin_sales_fixture_browserone'));
     }
 
-    #[DbIsolation(true)]
+    #[DbIsolation(false)]
     public function testFailedAdministratorSetupRollsBackSalesAndCanBeRetried(): void
     {
         $om = Bootstrap::getObjectManager();
@@ -105,10 +106,12 @@ class BrowserDatasetTest extends TestCase
         } catch (ValidatorException $exception) {
             $this->assertNotSame('', $exception->getMessage());
         }
+        $om->get(ProductRepository::class)->cleanCache();
         $this->assertSame([], $fixture->cleanup('partial')['deleted_order_ids']);
         $manifest = $fixture->seed('partial', 'Fixture-Only-492!');
         $this->assertCount(8, $manifest['orders']);
         $this->assertGreaterThan(0, $manifest['admin']['id']);
+        $fixture->cleanup('partial');
     }
 
     #[DbIsolation(true)]

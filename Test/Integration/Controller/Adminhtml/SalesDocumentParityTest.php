@@ -12,6 +12,9 @@ use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
 use Magento\TestFramework\TestCase\AbstractBackendController;
 
+/**
+ * @magentoAppArea adminhtml
+ */
 class SalesDocumentParityTest extends AbstractBackendController
 {
     #[DbIsolation(true)]

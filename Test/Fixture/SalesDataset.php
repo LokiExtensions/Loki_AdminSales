@@ -52,14 +52,14 @@ class SalesDataset
         if (!isset($indices[$namespace])) {
             throw new \InvalidArgumentException('Unsupported sales grid namespace.');
         }
+        foreach (array_keys(self::STATES) as $index) {
+            if ($this->findOrder($run, $index)->getId()) {
+                throw new RuntimeException('Run already exists; cleanup that exact run before reseeding.');
+            }
+        }
         $connection = $this->resource->getConnection();
         $connection->beginTransaction();
         try {
-            foreach (array_keys(self::STATES) as $index) {
-                if ($this->findOrder($run, $index)->getId()) {
-                    throw new RuntimeException('Run already exists; cleanup that exact run before reseeding.');
-                }
-            }
             $manifest = [
                 'run' => $run,
                 'namespace' => $namespace,
