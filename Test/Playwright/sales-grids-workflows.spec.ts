@@ -153,26 +153,34 @@ test('a row opens its core order and Create New Order is reachable', async ({pag
     await expect(page).toHaveURL(/\/sales\/order_create\//);
 });
 
-test('rejecting the cancel confirmation changes nothing, accepting cancels only the selection', async ({page}) => {
+test('mass cancel acts on the selection only, without a confirmation as in the core grid', async ({page}) => {
     await openOrders(page);
     const before = states();
-    const [first, second] = fixture.orders;
+    const [first] = fixture.orders;
+    let dialogs = 0;
+    page.on('dialog', dialog => {
+        dialogs++;
+        return dialog.accept();
+    });
 
     await selectRows(page, [first]);
-    let confirmations = 0;
-    page.once('dialog', dialog => {
-        confirmations++;
-        return dialog.dismiss();
-    });
-    await massAction(page, 'Cancel');
-    await expect.poll(() => confirmations).toBe(1);
-    expect(states()).toEqual(before);
-
-    page.once('dialog', dialog => dialog.accept());
     await massAction(page, 'Cancel');
     await expect(page.getByText('We canceled 1 order(s).')).toBeVisible();
+    expect(dialogs).toBe(0);
     expect(states()).toEqual({...before, [first.id]: 'canceled'});
-    expect(states()[second.id]).toBe('pending');
+});
+
+test('a mass action without a selection alerts and posts nothing', async ({page}) => {
+    await openOrders(page);
+    const before = states();
+    const messages: string[] = [];
+    page.on('dialog', dialog => {
+        messages.push(dialog.message());
+        return dialog.accept();
+    });
+    await massAction(page, 'Hold');
+    await expect.poll(() => messages).toEqual(['Please select some items first']);
+    expect(states()).toEqual(before);
 });
 
 test('hold and unhold act only on eligible selected orders', async ({page}) => {
@@ -195,14 +203,15 @@ test('hold and unhold act only on eligible selected orders', async ({page}) => {
 test('select all on a filtered grid honours an exclusion', async ({page}) => {
     await openOrders(page);
     const before = states();
-    await applyFilters(page, () => lokiGrid(page).locator('#gridfilters-status').selectOption('pending'));
-    const [excluded] = fixture.orders.filter(order => order.status === 'pending');
+    await applyFilters(page, () => lokiGrid(page).locator('#gridfilters-base-grand-total-to').fill('57.5'));
+    const [excluded, included] = fixture.orders;
+    expect(await lokiRowIds(page)).toEqual(ids([excluded, included]));
 
-    await lokiGrid(page).locator('input[data-role="select-all"]').check({force: true});
+    await lokiGrid(page).locator('label[for$="-multicheck"]').click();
     await lokiGrid(page).locator(`input[data-row-id="${excluded.id}"]`).uncheck({force: true});
     await massAction(page, 'Hold');
-    await expect(page.locator('.message-success')).toBeVisible();
-    expect(states()).toEqual(before);
+    await expect(page.getByText('You have put 1 order(s) on hold.')).toBeVisible();
+    expect(states()).toEqual({...before, [included.id]: 'holded'});
 });
 
 test('CSV and Excel XML exports contain exactly the selected orders', async ({page}) => {
@@ -221,8 +230,6 @@ test('CSV and Excel XML exports contain exactly the selected orders', async ({pa
     expect(column).toBeGreaterThanOrEqual(0);
     expect(rows.map(row => row[column]).sort()).toEqual(selected.map(order => order.increment_id).sort());
 
-    await openOrders(page);
-    await selectRows(page, selected);
     const xml = await download('xml');
     expect(xml).toContain('<?mso-application progid="Excel.Sheet"?>');
     const exported = [...new Set(xml.match(new RegExp(`${marker()}\\d`, 'g')))].sort();
@@ -253,7 +260,8 @@ for (const [route, namespace, key] of [
 
         const [document] = documents;
         await lokiGrid(page).locator(`tr[data-item-id="${document.id}"]`).getByRole('link', {name: 'View'}).click();
-        await expect(page.locator('h1.page-title')).toContainText(document.increment_id);
+        await expect(page).toHaveURL(new RegExp(`_id/${document.id}/`));
+        await expect(page.locator('body')).toContainText(document.order_increment_id);
     });
 }
 

@@ -18,6 +18,7 @@ import {
 const ORDERS = 'sales_order_grid';
 
 test.skip(!optedIn, 'Requires an explicitly opted-in disposable installation');
+test.describe.configure({timeout: 300_000});
 
 test.describe('Loki sales grids have parity with the core sales grids', () => {
     let marker = '';

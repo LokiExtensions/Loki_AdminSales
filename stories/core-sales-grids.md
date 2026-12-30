@@ -68,8 +68,9 @@ Trace: MASS-01.
 **Then** only eligible selected orders change state in persisted sales entities and refreshed grids  
 **And** exclusions, unrelated controls and ineligible rows remain unchanged  
 **And** the core success/error counts match the affected records  
-**When** I reject the confirmation dialog  
-**Then** no order changes.
+**And**, as in the core grid, these order mass actions ask for no confirmation  
+**When** I start a mass action without a selection  
+**Then** I am told to select items and no order changes.
 
 ### when-exporting-sales-data
 
