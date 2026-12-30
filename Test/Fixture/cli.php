@@ -6,7 +6,6 @@ use Loki\AdminSales\Test\Fixture\BrowserDataset;
 use Loki\AdminSales\Test\Fixture\DatabaseGuard;
 use Magento\Framework\App\Bootstrap;
 use Magento\Framework\App\State;
-use Magento\Framework\ObjectManager\ConfigLoaderInterface;
 
 require_once __DIR__ . '/FixtureSafety.php';
 
@@ -26,9 +25,8 @@ try {
     require $root . '/app/bootstrap.php';
     $bootstrap = Bootstrap::create($root, $_SERVER);
     $objectManager = $bootstrap->getObjectManager();
-    $objectManager->get(State::class)->setAreaCode('adminhtml');
-    $objectManager->configure($objectManager->get(ConfigLoaderInterface::class)->load('adminhtml'));
     $objectManager->get(DatabaseGuard::class)->assertSafe();
+    $objectManager->get(State::class)->setAreaCode('adminhtml');
     $fixture = $objectManager->create(BrowserDataset::class);
     $manifest = match ($arguments[1]) {
         'seed' => $fixture->seed($arguments[2], (string)getenv('LOKI_ADMIN_SALES_ADMIN_PASSWORD'), $arguments[3] ?? 'all'),
