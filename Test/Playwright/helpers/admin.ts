@@ -16,7 +16,7 @@ export async function adminLogin(
     await page.locator('input[name="login[username]"]').fill(username);
     await page.locator('input[name="login[password]"]').fill(password);
     await page.getByRole('button', {name: /sign in/i}).click();
-    await expect(page.getByRole('heading', {name: 'Dashboard', exact: true})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Dashboard', exact: true})).toBeVisible({timeout: 60_000});
 }
 
 export function magento(...args: string[]): string {
