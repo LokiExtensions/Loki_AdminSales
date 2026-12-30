@@ -115,18 +115,19 @@ Trace: A11Y-01.
 
 ## Traceability and proof status
 
-| Scenario | Test surface | Status |
-|---|---|---|
-| SAFE-01 | `Test/Fixture/`, integration fixture tests, browser safety helper | Implementation in progress; runtime not yet proven |
-| GRID-01 | `Test/Playwright/sales-grids-parity.spec.ts`, `OrderGridParityTest` | Existing suite is insufficient: synthetic order grid rows, no real document fixtures; replacement pending |
-| GRID-02 | Browser pagination with more than one page | Not proven |
-| VIEW-01 | Browser named views, reload and separate administrator contexts | Not proven |
-| NAV-01 | Browser real order/document detail and creation navigation | Not proven |
-| MASS-01 | Browser confirmations plus persisted state assertions | Not proven |
-| EXPORT-01 | Browser downloads parsed into exact records | Not proven |
-| DOCUMENT-01 | Browser PDFs/shipping output plus document parsing | Not proven |
-| ACL-01 | Integration authorization and restricted browser/direct requests | Existing page checks are partial; endpoint matrix not proven |
-| A11Y-01 | Rendered keyboard, names, focus and live status assertions | Not proven; static template assertions are not browser evidence |
-| Dependency floor | `Test/UnitJs/dependency-floor.test.mjs` | Node regression verified; full supported-platform matrix pending |
+Verified on 2026-12-30 with Magento 2.4.9 and PHP 8.4, against AdminComponents 1.4.0 (the dependency floor) and the newer unreleased sources: 20 browser tests and 31 integration tests (224 assertions, 4 skipped) pass on the floor.
 
-Skipped or pending scenarios are not passes. Update proof status only after recording the command, platform, test count and result. The full compatibility matrix, Eris, mutation testing and final module checks remain independent acceptance gates.
+| Scenario | Test surface | Proven | Not proven |
+|---|---|---|---|
+| SAFE-01 | Fixture integration tests, `Test/UnitJs`, `Test/Eris` | Real entities, owned cleanup, opt-in and database identity guards | — |
+| GRID-01 | Workflows and parity specs, parity integration tests | Order status, store, amount and date filters and their removal; search on all four grids | Combined filters; status, date, amount and store filters on document grids |
+| GRID-02 | Workflows spec, `SalesDocumentParityTest` | Order sorting and paging; filtered, sorted second page on all four grids | Invalid page reset after filtering |
+| VIEW-01 | Workflows spec | Hidden column survives a saved view and reload; second administrator unaffected | Column reordering; deleting a view; returning to the default view |
+| NAV-01 | Workflows spec | Order and document detail pages; Create New Order reachable | Return to saved state; create permission denial |
+| MASS-01 | Workflows spec | Cancel, Hold, Unhold on explicit rows; filtered select-all with exclusion; empty selection | Cancel on mixed eligibility |
+| EXPORT-01 | Workflows spec | Order CSV rows and Excel XML identifiers for a selection | Full field values; document grid exports |
+| DOCUMENT-01 | Workflows spec | Invoice printing returns a PDF | PDF contents; packing slips, credit memos, shipping labels |
+| ACL-01 | Workflows spec, grid integration tests | Order page, CSV export and mass cancel denied for a role without sales permissions | Component AJAX; other grids; form key rejection; action-only roles |
+| A11Y-01 | AdminComponents `Test/UnitJs` | Native controls, names, disclosure state and focus logic by unit test | Rendered keyboard and screen reader audit |
+
+Unproven scenarios keep the module in preview. Skipped or pending scenarios are not passes.
