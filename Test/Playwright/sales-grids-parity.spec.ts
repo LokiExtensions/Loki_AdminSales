@@ -1,52 +1,43 @@
 import {expect, test} from '@playwright/test';
 import {readFileSync} from 'node:fs';
-import {adminLogin, gotoMenuLink, sql} from './helpers/admin';
+import {adminLogin, gotoMenuLink} from './helpers/admin';
+import {fixtureCommand, fixtureRun, optedIn, SalesFixture} from './helpers/fixture';
+import {assertDisposableEnvironment} from './helpers/safety.mjs';
 import {
     coreRowIds,
     coreTotal,
-    createMarker,
     lokiGrid,
     lokiRowIds,
     lokiSearch,
     lokiSort,
     lokiTotal,
     lokiUpdate,
-    resetBookmarks,
     waitForLokiGrid,
 } from './helpers/grid';
 
 const ORDERS = 'sales_order_grid';
 
-test.describe.configure({mode: 'serial'});
-
-function seedOrderGridRows(marker: string): string[] {
-    const ids: string[] = [];
-    const statuses = ['pending', 'processing', 'pending'];
-    statuses.forEach((status, index) => {
-        const id = String(900000 + Math.floor(Math.random() * 90000) * 10 + index);
-        sql(`INSERT INTO sales_order_grid (entity_id, status, store_id, store_name, increment_id, base_grand_total, grand_total, billing_name, shipping_name, customer_email, customer_name, created_at, updated_at, base_currency_code, order_currency_code)
-             VALUES (${id}, '${status}', 1, 'Main Website', '${marker}${index}', ${10 + index}, ${10 + index}, '${marker} Buyer${index}', '${marker} Buyer${index}', '${marker}${index}@example.com', '${marker} Buyer${index}', NOW(), NOW(), 'EUR', 'EUR')`);
-        ids.push(id);
-    });
-    return ids;
-}
+test.skip(!optedIn, 'Requires an explicitly opted-in disposable installation');
 
 test.describe('Loki sales grids have parity with the core sales grids', () => {
     let marker = '';
     let ids: string[] = [];
+    let fixture: SalesFixture | undefined;
 
-    test.beforeEach(async ({page}) => {
-        marker = createMarker();
-        for (const namespace of [ORDERS, 'sales_order_invoice_grid', 'sales_order_shipment_grid', 'sales_order_creditmemo_grid']) {
-            resetBookmarks(namespace);
-        }
-        ids = seedOrderGridRows(marker);
-        await adminLogin(page);
+    test.beforeEach(async ({page, baseURL}) => {
+        fixture = undefined;
+        assertDisposableEnvironment(process.env, baseURL);
+        fixture = fixtureCommand('seed', fixtureRun(), 'all');
+        marker = `LAS-${fixture!.run}-`;
+        ids = fixture!.orders.map(order => String(order.id));
+        await adminLogin(page, fixture!.admin.username);
     });
 
     test.afterEach(() => {
-        sql(`DELETE FROM sales_order_grid WHERE increment_id LIKE '${marker}%'`);
-        resetBookmarks(ORDERS);
+        if (fixture) {
+            fixtureCommand('cleanup', fixture.run);
+            fixture = undefined;
+        }
     });
 
     test('an order search shows the same rows as the core grid', async ({page}) => {
@@ -59,21 +50,23 @@ test.describe('Loki sales grids have parity with the core sales grids', () => {
 
         await gotoMenuLink(page, 'sales/order/');
         const coreTexts = await coreRowIds(page, ORDERS);
-        expect(coreTexts).toEqual([`${marker}0`, `${marker}1`, `${marker}2`]);
-        expect(await coreTotal(page, ORDERS)).toBe(await lokiTotalFromIds(lokiIds));
+        expect(coreTexts).toEqual(fixture!.orders.map(order => order.increment_id));
+        expect(await coreTotal(page, ORDERS)).toBe(lokiIds.length);
     });
 
     test('an order status filter shows the same rows as the core grid', async ({page}) => {
         await gotoMenuLink(page, 'loki_sales/order/index/');
         await waitForLokiGrid(page);
         await lokiSearch(page, marker);
-        await lokiGrid(page).getByRole('button', {name: 'Filters'}).click();
-        await lokiGrid(page).locator('select[data-name="status"]').selectOption('processing');
+        await lokiGrid(page).locator('[data-action="grid-filter-toggle"]').click();
+        await lokiGrid(page).locator('#gridfilters-status').selectOption('processing');
         await lokiUpdate(page, () => lokiGrid(page).locator('[data-action="grid-filter-apply"]').click());
-        expect(await lokiRowIds(page)).toEqual([ids[1]]);
+        const processing = fixture!.orders.filter(order => order.status === 'processing');
+        expect(processing.length).toBeGreaterThan(0);
+        expect(await lokiRowIds(page)).toEqual(processing.map(order => String(order.id)));
 
         await gotoMenuLink(page, 'sales/order/');
-        expect(await coreRowIds(page, ORDERS)).toEqual([`${marker}1`]);
+        expect(await coreRowIds(page, ORDERS)).toEqual(processing.map(order => order.increment_id));
     });
 
     test('the order mass actions and export of the core grid are available', async ({page}) => {
@@ -89,8 +82,8 @@ test.describe('Loki sales grids have parity with the core sales grids', () => {
         const downloadPromise = page.waitForEvent('download');
         await lokiGrid(page).locator('[data-export="csv"]').click();
         const content = readFileSync(await (await downloadPromise).path(), 'utf8');
-        for (let index = 0; index < 3; index++) {
-            expect(content).toContain(`${marker}${index}`);
+        for (const order of fixture!.orders) {
+            expect(content).toContain(order.increment_id);
         }
     });
 
@@ -110,7 +103,3 @@ test.describe('Loki sales grids have parity with the core sales grids', () => {
         });
     }
 });
-
-async function lokiTotalFromIds(ids: string[]): Promise<number> {
-    return ids.length;
-}

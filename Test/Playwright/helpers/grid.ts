@@ -1,19 +1,4 @@
 import {expect, Locator, Page} from '@playwright/test';
-import {randomBytes} from 'node:crypto';
-import {sql} from './admin';
-
-export function createMarker(): string {
-    return 'lokiqa' + randomBytes(5).toString('hex').replace(/[0-9]/g, c => 'ghijklmnop'[Number(c)]);
-}
-
-export function resetBookmarks(namespace: string): void {
-    sql(`DELETE FROM ui_bookmark WHERE namespace = '${namespace}'`);
-}
-
-export function sqlRows(query: string): string[][] {
-    return sql(query).split('\n').filter(row => /^\d+\t/.test(row) || /^\d+$/.test(row)).map(row => row.split('\t'));
-}
-
 export function lokiGrid(page: Page): Locator {
     return page.locator('.loki-grid');
 }
@@ -37,21 +22,15 @@ export async function waitForLokiGrid(page: Page): Promise<void> {
     });
 }
 
-export async function waitForLokiForm(page: Page): Promise<void> {
-    await expect(page.locator('.loki-form')).toBeVisible();
-    await page.waitForFunction(() => {
-        const form = document.querySelector('.loki-form') as (Element & {_x_dataStack?: unknown[]}) | null;
-        return !!form && Array.isArray(form._x_dataStack) && form._x_dataStack.length > 0;
-    });
-}
-
 export async function lokiUpdate(page: Page, action: () => Promise<unknown>): Promise<void> {
     const response = page.waitForResponse(
         response => response.url().includes('/loki_components/index/html/') && response.request().method() === 'POST'
     );
     await action();
-    expect((await response).status()).toBe(200);
-    await page.waitForTimeout(100);
+    const result = await response;
+    expect(result.status()).toBe(200);
+    await result.finished();
+    await waitForLokiGrid(page);
 }
 
 export async function lokiSearch(page: Page, keyword: string): Promise<void> {
@@ -68,7 +47,7 @@ export async function lokiSort(page: Page, column: string, direction: 'ASC' | 'D
         if ((direction === 'ASC' && className.includes('_ascend')) || (direction === 'DESC' && className.includes('_descend'))) {
             return;
         }
-        await lokiUpdate(page, () => header.click());
+        await lokiUpdate(page, () => header.locator('.data-grid-cell-content').click());
     }
 }
 
@@ -81,9 +60,6 @@ export async function waitForCoreGrid(page: Page, namespace: string): Promise<vo
     await expect(page.locator('.admin__data-grid-loading-mask:visible')).toHaveCount(0, {timeout: 30000});
 }
 
-/**
- * IDs in the first data column of the core grid (the column after the row checkboxes)
- */
 export async function coreRowIds(page: Page, namespace: string, hasCheckboxes = true): Promise<string[]> {
     await waitForCoreGrid(page, namespace);
     const column = hasCheckboxes ? 2 : 1;
