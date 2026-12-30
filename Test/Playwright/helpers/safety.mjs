@@ -10,11 +10,3 @@ export function assertDisposableEnvironment(environment, baseURL) {
         throw new Error('Browser URL must match the explicitly opted-in disposable URL');
     }
 }
-
-export function bookmarkDeleteQuery(namespace, adminId) {
-    const namespaces = ['sales_order_grid', 'sales_order_invoice_grid', 'sales_order_shipment_grid', 'sales_order_creditmemo_grid'];
-    if (!namespaces.includes(namespace) || !Number.isSafeInteger(adminId) || adminId < 1) {
-        throw new Error('Bookmark cleanup requires a sales namespace and an exact administrator ID');
-    }
-    return `DELETE FROM ui_bookmark WHERE namespace = '${namespace}' AND user_id = ${adminId}`;
-}

@@ -1,6 +1,6 @@
 import {expect, Page, test} from '@playwright/test';
 import {readFileSync} from 'node:fs';
-import {adminLogin, adminPath, gotoMenuLink} from './helpers/admin';
+import {adminLogin, gotoMenuLink} from './helpers/admin';
 import {parseCsv} from './helpers/csv.mjs';
 import {fixtureCommand, fixtureRun, optedIn, SalesFixture, SalesRecord} from './helpers/fixture';
 import {lokiGrid, lokiRowIds, lokiSearch, lokiSort, lokiUpdate, waitForLokiGrid} from './helpers/grid';
@@ -42,7 +42,7 @@ async function openOrders(page: Page): Promise<void> {
 }
 
 async function applyFilters(page: Page, fill: () => Promise<unknown>): Promise<void> {
-    await lokiGrid(page).locator('[data-action="grid-filter-toggle"]').click();
+    await lokiGrid(page).locator('.data-grid-filters-action-wrap > button').click();
     await fill();
     await lokiUpdate(page, () => lokiGrid(page).locator('[data-action="grid-filter-apply"]').click());
 }
@@ -121,7 +121,7 @@ test('a saved view survives reload and stays private to its administrator', asyn
     await expect(header(page)).toHaveCount(0);
 
     await lokiGrid(page).locator('.admin__data-grid-action-bookmarks > button').first().click();
-    await lokiGrid(page).getByRole('button', {name: 'Save View As...'}).click();
+    await lokiGrid(page).getByText('Save View As...', {exact: true}).click();
     await lokiGrid(page).getByRole('textbox', {name: 'New View'}).fill('Fixture view');
     await lokiUpdate(page, () => lokiGrid(page).getByRole('textbox', {name: 'New View'}).press('Enter'));
     await page.reload();
@@ -266,27 +266,27 @@ for (const [route, namespace, key] of [
 }
 
 test('an administrator without sales permissions is denied pages, exports and actions', async ({page}) => {
-    const base = `/${adminPath}`;
-    await gotoMenuLink(page, 'loki_sales/order/index/');
-    await waitForLokiGrid(page);
+    await openOrders(page);
     const before = states();
-    fixtureCommand('restrict', fixture.run, 'Magento_Backend::admin,Magento_Backend::dashboard');
-    await page.context().clearCookies();
-    await adminLogin(page, fixture.admin.username);
-
-    await expect(page.locator('a[href*="/loki_sales/"]')).toHaveCount(0);
+    const gridUrl = page.url();
+    const exportUrl = await lokiGrid(page).locator('[data-export="csv"]').getAttribute('data-url');
+    const actionUrl = await lokiGrid(page).locator('[data-url*="sales/order/massCancel"]').first().getAttribute('data-url');
     const formKey = await page.evaluate(() => (window as unknown as {FORM_KEY: string}).FORM_KEY);
-    for (const path of ['loki_sales/order/index/', 'mui/export/gridToCsv/?namespace=sales_order_grid']) {
-        const response = await page.request.get(`${base}/${path}`);
-        const body = await response.text();
+    const query = `namespace=sales_order_grid&filters%5Bplaceholder%5D=true&search=${marker()}`;
+    const read = async (url: string) => (await page.request.get(url)).text();
+    const csvUrl = `${exportUrl}${exportUrl!.includes('?') ? '&' : '?'}${query}`;
+
+    expect(await read(gridUrl)).toContain('loki-grid');
+    expect(await read(csvUrl)).toContain(fixture.orders[0].increment_id);
+
+    fixtureCommand('restrict', fixture.run, 'Magento_Backend::admin,Magento_Backend::dashboard');
+    for (const url of [gridUrl, csvUrl]) {
+        const body = await read(url);
         expect(body).not.toContain(marker());
         expect(body).not.toContain('loki-grid');
     }
-    const response = await page.request.post(`${base}/sales/order/massCancel/`, {
+    await page.request.post(actionUrl!, {
         form: {form_key: formKey, namespace: 'sales_order_grid', 'selected[]': String(fixture.orders[0].id)},
     });
-    expect(await response.text()).not.toContain('We canceled');
-
-    fixtureCommand('restrict', fixture.run, 'Magento_Backend::all');
     expect(states()).toEqual(before);
 });

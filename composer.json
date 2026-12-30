@@ -15,6 +15,7 @@
     },
     "require-dev": {
         "giorgiosironi/eris": "^1.0",
+        "magento/module-catalog": "^102.0 | ^103.0 | ^104.0",
         "magento/module-ui": "^101.0",
         "magento/module-user": "^101.0",
         "phpunit/phpunit": "^10.5",

@@ -59,7 +59,7 @@ test.describe('Loki sales grids have parity with the core sales grids', () => {
         await gotoMenuLink(page, 'loki_sales/order/index/');
         await waitForLokiGrid(page);
         await lokiSearch(page, marker);
-        await lokiGrid(page).locator('[data-action="grid-filter-toggle"]').click();
+        await lokiGrid(page).locator('.data-grid-filters-action-wrap > button').click();
         await lokiGrid(page).locator('#gridfilters-status').selectOption('processing');
         await lokiUpdate(page, () => lokiGrid(page).locator('[data-action="grid-filter-apply"]').click());
         const processing = fixture!.orders.filter(order => order.status === 'processing');

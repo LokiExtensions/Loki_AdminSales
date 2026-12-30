@@ -143,7 +143,7 @@ class BrowserDataset
         if (!is_array($manifest) || !isset($manifest['admin'])) {
             throw new RuntimeException('An owned fixture manifest is required to restrict its role.');
         }
-        [, $role] = $this->ownedAdministrator($run, $manifest['admin']);
+        [$user, $role] = $this->ownedAdministrator($run, $manifest['admin']);
         if (!$role->getId()) {
             throw new RuntimeException('The owned role no longer exists.');
         }
@@ -152,6 +152,11 @@ class BrowserDataset
             ->setRoleId($role->getId())
             ->setResources($allowed)
             ->saveRel();
+        $this->resource->getConnection()->update(
+            $this->resource->getTableName('admin_user'),
+            ['reload_acl_flag' => 1],
+            ['user_id = ?' => (int)$user->getId()]
+        );
         return ['run' => $run, 'role_id' => (int)$role->getId(), 'resources' => $allowed];
     }
 
