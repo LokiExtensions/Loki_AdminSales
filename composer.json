@@ -15,6 +15,7 @@
     },
     "require-dev": {
         "giorgiosironi/eris": "^1.0",
+        "loki/magento2-functional-tests": "@dev",
         "magento/module-catalog": "^102.0 | ^103.0 | ^104.0",
         "magento/module-ui": "^101.0",
         "magento/module-user": "^101.0",
@@ -29,5 +30,15 @@
         "psr-4": {
             "Loki\\AdminSales\\": ""
         }
+    },
+    "archive": {
+        "exclude": [
+            ".github",
+            ".gitlab-ci",
+            ".gitlab-ci.yml",
+            ".gitlab-ci-local-env",
+            "Test",
+            "MODULE.json"
+        ]
     }
 }
