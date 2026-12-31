@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 31 December 2026
+### Fixed
+- Source installs no longer add the module's test classes to the Composer classmap.
+- The test fixture script now stops immediately when it is requested outside the command line.
+
 ## [0.1.0] - 31 December 2026
 ### Added
 - Sales grids for orders, invoices, shipments and credit memos under Sales (Orders (Loki), Invoices (Loki), Shipments (Loki), Credit Memos (Loki)), built with Loki Admin Components. Columns, filters, search, sorting, paging, saved views, mass actions, exports and row actions come from the core sales listings.
