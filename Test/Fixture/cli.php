@@ -7,6 +7,11 @@ use Loki\AdminSales\Test\Fixture\DatabaseGuard;
 use Magento\Framework\App\Bootstrap;
 use Magento\Framework\App\State;
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(1);
+}
+
 require_once __DIR__ . '/FixtureSafety.php';
 
 try {
@@ -14,7 +19,7 @@ try {
     $root = (string)getenv('MAGENTO_ROOT');
     FixtureSafety::assertDisposable($root, (string)getenv('LOKI_ADMIN_SALES_DISPOSABLE'));
     FixtureSafety::assertDisposable((string)realpath($root), (string)getenv('LOKI_ADMIN_SALES_DISPOSABLE'));
-    if (PHP_SAPI !== 'cli' || !in_array(count($arguments), [3, 4], true)
+    if (!in_array(count($arguments), [3, 4], true)
         || !in_array($arguments[1], ['seed', 'cleanup', 'inspect', 'restrict'], true)
         || (in_array($arguments[1], ['cleanup', 'inspect'], true) && count($arguments) !== 3)
         || ($arguments[1] === 'restrict' && count($arguments) !== 4)

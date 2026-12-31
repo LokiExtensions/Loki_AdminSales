@@ -29,7 +29,10 @@
         ],
         "psr-4": {
             "Loki\\AdminSales\\": ""
-        }
+        },
+        "exclude-from-classmap": [
+            "/Test/"
+        ]
     },
     "archive": {
         "exclude": [
